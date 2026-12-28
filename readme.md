@@ -6,6 +6,8 @@
 
 _PinefeatCEF_ is the ASCOM focuser driver that allows you to use the adapter with the ASCOM platform. 
 
+For Linux, macOS, or Windows without the ASCOM platform, there is also a native [Alpaca driver](Alpaca/README.md).
+
 The solution allows **Canon EF** and **EF-S lenses** to be used for **astrophotography**. In addition to mechanical mounting, it provides electronic control of lens focus and aperture via astronomical imaging software.
 
 ![The Adapter](https://docs.pinefeat.co.uk/cef135-product-image-M42-astro.jpg)

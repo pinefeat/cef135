@@ -384,6 +384,9 @@ MSBuild_Logs/
 # Visual Studio History (VSHistory) files
 .vshistory/
 
+# JetBrains IDE
+.idea
+
 # BeatPulse healthcheck temp database
 healthchecksdb
 
@@ -417,3 +420,4 @@ FodyWeavers.xsd
 *.msm
 *.msp
 *.exe
+

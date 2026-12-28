@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Name}} setup</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.4rem; margin-bottom: 0; }
+h2 { font-size: 1.1rem; margin-top: 2rem; }
+dl, .fields { display: grid; grid-template-columns: 10rem 1fr; gap: .4rem 1rem; }
+dd { margin: 0; }
+input, select, button { font: inherit; padding: .3rem .5rem; }
+form { margin: .8rem 0; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; }
+.note { opacity: .75; font-size: .9rem; }
+.message, .error { padding: .5rem .8rem; border-left: 4px solid #2a7d46; }
+.error { border-color: #c0392b; }
+</style>
+</head>
+<body>
+<h1>{{.Name}}</h1>
+<p class="note">{{.Manufacturer}} &middot; Alpaca driver version {{.Version}}</p>
+{{if .Error}}<p class="error" role="alert">{{.Error}}</p>
+{{else if .Message}}<p class="message" role="status">{{.Message}}</p>{{end}}
+
+<h2>Lens</h2>
+{{if .Connected}}
+<dl id="status">
+<dt>Status</dt><dd>Connected{{if .Moving}}, moving{{end}} ({{.Users}} client{{if ne .Users 1}}s{{end}})</dd>
+<dt>Firmware</dt><dd>{{.Firmware}}</dd>
+<dt>Position</dt><dd>{{.Position}}</dd>
+<dt>Maximum position</dt><dd>{{.MaxStep}}</dd>
+<dt>Aperture range</dt><dd>{{.Aperture}}</dd>
+</dl>
+<form method="post" class="row">
+<input name="aperture" aria-label="Aperture" placeholder="f-number, e.g. 5.6" inputmode="decimal" required>
+<button name="command" value="aperture">Set aperture</button>
+</form>
+<form method="post" class="row">
+<button name="command" value="calibrate">Calibrate</button>
+<button name="command" value="disconnect" id="disconnect">{{if .OnlyUser}}Disconnect{{else}}Disconnect all ({{.Users}} client{{if ne .Users 1}}s{{end}}){{end}}</button>
+</form>
+<p class="note">Calibrate each lens once. The lens must be in autofocus (AF) mode and will move over its whole focus range.
+If your lens has an AF range switch, calibrate again after changing it.</p>
+{{else}}
+<p>Not connected.</p>
+<form method="post" onsubmit="this.elements.serialPort.value = document.getElementById('serialPort').value">
+<input type="hidden" name="serialPort" value="{{.Settings.SerialPort}}">
+<button name="command" value="connect">Connect</button>
+</form>
+{{end}}
+
+<h2>Settings</h2>
+{{if .Overridden}}<p class="note">Given on the command line, which takes priority over the values here: {{.Overridden}}.</p>{{end}}
+<form method="post">
+<div class="fields">
+<label for="serialPort">Serial port</label>
+<select id="serialPort" name="serialPort">
+<option value="">Choose a port</option>
+{{range .Ports}}<option{{if eq . $.Settings.SerialPort}} selected{{end}}>{{.}}</option>
+{{end}}</select>
+<label for="httpPort">HTTP port</label>
+<input id="httpPort" name="httpPort" type="number" min="1" max="65535" value="{{.Settings.HTTPPort}}" required>
+<label for="discoveryPort">Discovery port</label>
+<input id="discoveryPort" name="discoveryPort" type="number" min="0" max="65535" value="{{.Settings.DiscoveryPort}}" required>
+<label for="bindAddress">Listen on address</label>
+<input id="bindAddress" name="bindAddress" value="{{.Settings.BindAddress}}" placeholder="all addresses">
+</div>
+<p class="note">Alpaca has no passwords: anyone who can reach this address can control the lens.
+Listen on 127.0.0.1 to allow only programs on this computer. Discovery port 0 turns discovery off.</p>
+<button name="command" value="save">Save</button>
+</form>
+<p class="note">Saved in {{.ConfigPath}}</p>
+{{if .Connected}}<script>
+// Keep the status up to date.
+const update = async () => {
+  if (!document.hidden) try {
+    const response = await fetch(location.pathname + "?update");
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (!page.getElementById("status")) return location.assign(location.pathname); // no longer connected
+    for (const id of ["status", "disconnect"])
+      document.getElementById(id).innerHTML = page.getElementById(id).innerHTML;
+  } catch {} // the driver has stopped
+  setTimeout(update, 1000);
+};
+setTimeout(update, 1000);
+</script>{{end}}
+</body>
+</html>
